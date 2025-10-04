@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloco de Notas 💚🌸</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background-color: #121212;
+    color: #fff;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(90deg, #00d084, #ff66b3);
+    color: #fff;
+    text-align: center;
+    padding: 15px 0;
+    font-size: 1.5em;
+    letter-spacing: 1px;
+  }
+
+  .container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    gap: 10px;
+  }
+
+  textarea {
+    flex: 1;
+    background-color: #222;
+    color: #fff;
+    border: 2px solid #00d084;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 1em;
+    resize: none;
+    outline: none;
+    transition: 0.3s;
+  }
+
+  textarea:focus {
+    border-color: #ff66b3;
+  }
+
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  button, select, input[type="text"] {
+    background: linear-gradient(90deg, #00d084, #ff66b3);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+
+  select, input[type="text"] {
+    color: #fff;
+    flex: 1;
+    text-align: center;
+  }
+
+  footer {
+    text-align: center;
+    padding: 8px;
+    background-color: #1a1a1a;
+    font-size: 0.9em;
+    color: #aaa;
+  }
+
+  .info {
+    text-align: center;
+    font-size: 0.9em;
+    color: #ccc;
+  }
+
+  mark {
+    background-color: #ff66b3;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+  <header>📝 Bloco de Notas 💚🌸</header>
+
+  <div class="container">
+    <div class="buttons">
+      <input type="text" id="nomeNota" placeholder="Nome da nota">
+      <button onclick="salvarNota()">💾 Salvar</button>
+      <button onclick="novaNota()">➕ Nova</button>
+      <button onclick="deletarNota()">🗑️ Apagar</button>
+      <select id="listaNotas" onchange="carregarNota()"></select>
+    </div>
+
+    <textarea id="nota" placeholder="Digite suas anotações aqui..."></textarea>
+
+    <div class="buttons">
+      <input type="text" id="busca" placeholder="Buscar palavra...">
+      <button onclick="buscarTexto()">🔍 Buscar</button>
+      <button onclick="baixarNota()">⬇️ Baixar</button>
+      <button onclick="limparNota()">🧹 Limpar</button>
+      <button onclick="alternarTema()">🎨 Tema</button>
+    </div>
+
+    <div class="info" id="info">Palavras: 0 | Letras: 0 | Tempo: 00:00</div>
+  </div>
+
+  <footer>Feito com 💚 e 🌸 por você</footer>
+
+<script>
+  const textarea = document.getElementById("nota");
+  const info = document.getElementById("info");
+  const nomeNota = document.getElementById("nomeNota");
+  const listaNotas = document.getElementById("listaNotas");
+  const busca = document.getElementById("busca");
+  let temaEscuro = true;
+  let tempo = 0;
+  let cronometro;
+
+  function atualizarLista() {
+    listaNotas.innerHTML = "";
+    const notas = JSON.parse(localStorage.getItem("notasSalvas") || "{}");
+    for (const nome in notas) {
+      const option = document.createElement("option");
+      option.value = nome;
+      option.textContent = nome;
+      listaNotas.appendChild(option);
+    }
+  }
+
+  function salvarNota() {
+    const nome = nomeNota.value.trim();
+    if (!nome) return alert("Digite um nome para a nota!");
+    const notas = JSON.parse(localStorage.getItem("notasSalvas") || "{}");
+    notas[nome] = textarea.value;
+    localStorage.setItem("notasSalvas", JSON.stringify(notas));
+    atualizarLista();
+    alert("✅ Nota salva!");
+  }
+
+  function carregarNota() {
+    const nome = listaNotas.value;
+    const notas = JSON.parse(localStorage.getItem("notasSalvas") || "{}");
+    textarea.value = notas[nome] || "";
+    nomeNota.value = nome;
+    contarTexto();
+  }
+
+  function novaNota() {
+    nomeNota.value = "";
+    textarea.value = "";
+    contarTexto();
+  }
+
+  function deletarNota() {
+    const nome = listaNotas.value;
+    if (!nome) return alert("Nenhuma nota selecionada!");
+    if (confirm("Deseja apagar essa nota?")) {
+      const notas = JSON.parse(localStorage.getItem("notasSalvas") || "{}");
+      delete notas[nome];
+      localStorage.setItem("notasSalvas", JSON.stringify(notas));
+      atualizarLista();
+      textarea.value = "";
+      nomeNota.value = "";
+    }
+  }
+
+  function limparNota() {
+    if (confirm("Tem certeza que quer apagar o conteúdo desta nota?")) {
+      textarea.value = "";
+      contarTexto();
+    }
+  }
+
+  function contarTexto() {
+    const texto = textarea.value.trim();
+    const palavras = texto ? texto.split(/\s+/).length : 0;
+    const letras = texto.replace(/\s/g, "").length;
+    info.textContent = `Palavras: ${palavras} | Letras: ${letras} | Tempo: ${formatarTempo(tempo)}`;
+  }
+
+  function baixarNota() {
+    const blob = new Blob([textarea.value], { type: "text/plain" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = (nomeNota.value || "minha-nota") + ".txt";
+    link.click();
+  }
+
+  function alternarTema() {
+    temaEscuro = !temaEscuro;
+    document.body.style.backgroundColor = temaEscuro ? "#121212" : "#fff0f5";
+    document.body.style.color = temaEscuro ? "#fff" : "#000";
+    textarea.style.backgroundColor = temaEscuro ? "#222" : "#fff";
+    textarea.style.color = temaEscuro ? "#fff" : "#000";
+  }
+
+  function buscarTexto() {
+    const termo = busca.value.trim();
+    if (!termo) return;
+    const regex = new RegExp(`(${termo})`, "gi");
+    const textoOriginal = textarea.value;
+    const textoDestacado = textoOriginal.replace(regex, "«$1»");
+    alert(`Palavra "${termo}" encontrada ${(textoOriginal.match(regex) || []).length} vez(es).`);
+  }
+
+  function iniciarTempo() {
+    clearInterval(cronometro);
+    cronometro = setInterval(() => {
+      tempo++;
+      contarTexto();
+    }, 1000);
+  }
+
+  function formatarTempo(segundos) {
+    const m = String(Math.floor(segundos / 60)).padStart(2, "0");
+    const s = String(segundos % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  window.onload = () => {
+    atualizarLista();
+    iniciarTempo();
+    textarea.addEventListener("input", contarTexto);
+  };
+</script>
+</body>
+</html>
